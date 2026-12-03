@@ -1,0 +1,1637 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f3e7d0" />
+    <link rel="icon" href="data:," />
+    <link rel="preload" as="image" href="./assets/ui/logo-clear-it-now.webp" fetchpriority="high" />
+    <link rel="preload" as="font" href="./assets/fonts/baloo2-latin.woff2" type="font/woff2" crossorigin />
+    <title>My Life: Memory Box 3D</title>
+    <style id="critical-boot-css">
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #241a13;
+        font-family: 'Baloo 2', 'Fredoka', 'Arial Rounded MT Bold', ui-rounded, system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #app {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      /* Prevent ANY Flash of Unstyled Content (FOUC) before styles.css + 3D Frame 1 are ready! */
+      #game-stage,
+      #desktop-level-rail,
+      #desktop-render-rail {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.28s ease;
+      }
+
+      body.app-ready #game-stage,
+      body.app-ready #desktop-level-rail,
+      body.app-ready #desktop-render-rail {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      /* Official Game-Style Illustrated Splash Loading Screen (Zero-FOUC, Byte-0 First Paint!) */
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 35%, #3a291c 0%, #1d140e 100%);
+        transition: opacity 0.34s ease, transform 0.34s ease;
+      }
+
+      body.app-ready #boot-splash {
+        opacity: 0;
+        transform: scale(1.03);
+        pointer-events: none;
+      }
+
+      .boot-card {
+        position: relative;
+        width: min(100vw, calc(100dvh * 9 / 16));
+        height: 100dvh;
+        max-height: 100%;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: max(42px, env(safe-area-inset-top, 0px) + 28px) 24px max(34px, env(safe-area-inset-bottom, 0px) + 22px);
+        box-sizing: border-box;
+        background: radial-gradient(circle at 50% 36%, #fffaf0 0%, #f8e3ba 56%, #e7be82 100%);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+      }
+
+      .boot-rays {
+        position: absolute;
+        left: 50%;
+        top: 38%;
+        width: 190%;
+        aspect-ratio: 1 / 1;
+        transform: translate(-50%, -50%);
+        background: repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 252, 236, 0.34) 0deg 14deg,
+          rgba(255, 252, 236, 0) 14deg 30deg
+        );
+        animation: bootRaysSpin 28s linear infinite;
+        pointer-events: none;
+      }
+
+      .boot-center {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+      }
+
+      .boot-logo {
+        width: min(76%, 300px);
+        height: auto;
+        display: block;
+        filter: drop-shadow(0 10px 18px rgba(105, 56, 12, 0.24));
+        animation: bootLogoFloat 2.4s ease-in-out infinite;
+        user-select: none;
+      }
+
+      .boot-crates-row {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 12px;
+        height: 44px;
+      }
+
+      .boot-toy-crate {
+        width: 34px;
+        height: 30px;
+        border-radius: 9px;
+        border: 3px solid #5d300d;
+        box-shadow:
+          inset 0 3px 0 rgba(255, 255, 255, 0.45),
+          0 4px 0 #5d300d,
+          0 8px 14px rgba(93, 48, 13, 0.22);
+        position: relative;
+        animation: bootCrateHop 1.05s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+      }
+
+      .boot-toy-crate::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 6px;
+        width: 14px;
+        height: 5px;
+        border-radius: 99px;
+        transform: translateX(-50%);
+        background: #5d300d;
+        opacity: 0.72;
+      }
+
+      .boot-toy-crate.c1 {
+        background: linear-gradient(180deg, #ffd866 0%, #f59f00 100%);
+        animation-delay: 0s;
+      }
+
+      .boot-toy-crate.c2 {
+        background: linear-gradient(180deg, #5be3c8 0%, #1eb89f 100%);
+        animation-delay: 0.16s;
+      }
+
+      .boot-toy-crate.c3 {
+        background: linear-gradient(180deg, #ff9985 0%, #f06253 100%);
+        animation-delay: 0.32s;
+      }
+
+      .boot-progress-box {
+        width: min(86%, 320px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .boot-track {
+        position: relative;
+        width: 100%;
+        height: 24px;
+        padding: 3px;
+        box-sizing: border-box;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #743e14 0%, #995823 100%);
+        border: 3px solid #522809;
+        box-shadow:
+          inset 0 3px 5px rgba(42, 18, 4, 0.45),
+          0 4px 0 rgba(82, 40, 9, 0.28);
+        overflow: hidden;
+      }
+
+      .boot-fill {
+        position: relative;
+        width: 10%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #6ef2d6 0%, #23c4aa 55%, #169f89 100%);
+        box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.58);
+        transition: width 0.22s cubic-bezier(0.22, 0.85, 0.36, 1);
+        overflow: hidden;
+      }
+
+      .boot-fill::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          -55deg,
+          rgba(255, 255, 255, 0.24) 0 10px,
+          rgba(255, 255, 255, 0) 10px 20px
+        );
+        background-size: 28px 28px;
+        animation: bootStripeMove 0.75s linear infinite;
+      }
+
+      .boot-status-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 4px;
+        box-sizing: border-box;
+      }
+
+      .boot-status {
+        font-size: 13px;
+        font-weight: 800;
+        color: #6b3812;
+        letter-spacing: 0.01em;
+      }
+
+      .boot-pct {
+        font-size: 13px;
+        font-weight: 900;
+        color: #178a78;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .boot-tip-pill {
+        position: relative;
+        z-index: 2;
+        width: min(92%, 340px);
+        padding: 10px 14px;
+        box-sizing: border-box;
+        border-radius: 16px;
+        background: rgba(255, 251, 240, 0.88);
+        border: 2.5px solid rgba(124, 68, 22, 0.34);
+        box-shadow: 0 4px 12px rgba(93, 48, 13, 0.12);
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.35;
+        color: #6e3d16;
+      }
+
+      @keyframes bootRaysSpin {
+        from { transform: translate(-50%, -50%) rotate(0deg); }
+        to { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+
+      @keyframes bootLogoFloat {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-6px) scale(1.02); }
+      }
+
+      @keyframes bootCrateHop {
+        0%, 100% { transform: translateY(0) scale(1, 1); }
+        35% { transform: translateY(-11px) scale(0.95, 1.07); }
+        60% { transform: translateY(0) scale(1.08, 0.92); }
+      }
+
+      @keyframes bootStripeMove {
+        from { background-position: 0 0; }
+        to { background-position: 28px 0; }
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-z3y0nJ7K.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/vendor-three-Ok058Xfj.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-K76AtYzr.css">
+  </head>
+  <body>
+    <!-- Zero-FOUC Game-Style Illustrated Loading Splash -->
+    <div id="boot-splash" role="status" aria-live="polite" aria-label="Loading My Life: Memory Box 3D">
+      <div class="boot-card">
+        <div class="boot-rays" aria-hidden="true"></div>
+        <div class="boot-center">
+          <img
+            class="boot-logo"
+            src="./assets/ui/logo-clear-it-now.webp"
+            alt="Clear It Now 3D"
+            fetchpriority="high"
+            draggable="false"
+          />
+          <div class="boot-crates-row" aria-hidden="true">
+            <span class="boot-toy-crate c1"></span>
+            <span class="boot-toy-crate c2"></span>
+            <span class="boot-toy-crate c3"></span>
+          </div>
+          <div class="boot-progress-box">
+            <div class="boot-track">
+              <div id="boot-fill" class="boot-fill"></div>
+            </div>
+            <div class="boot-status-row">
+              <span id="boot-status" class="boot-status">Preparing 3D room...</span>
+              <span id="boot-pct" class="boot-pct">12%</span>
+            </div>
+          </div>
+        </div>
+        <div id="boot-tip" class="boot-tip-pill">
+          Tip: Tap glowing drawers, doors &amp; lids to uncover hidden 3D items!
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var fill = document.getElementById('boot-fill');
+        var pctEl = document.getElementById('boot-pct');
+        var statusEl = document.getElementById('boot-status');
+        var tipEl = document.getElementById('boot-tip');
+        var tips = [
+          'Tip: Tap glowing drawers, doors & lids to uncover hidden 3D items!',
+          'Tip: Peel overlapping top items carefully to keep your 5-slot tray open!',
+          'Tip: Use Fill Box or Magnet to trigger automatic tray drain combos!'
+        ];
+        var params = new URLSearchParams(window.location.search);
+        var lv = Number(params.get('level') || '1');
+        if (tipEl) tipEl.textContent = tips[Math.max(0, (lv - 1) % tips.length)];
+        var cur = 12;
+        window.__SET_BOOT_PROGRESS__ = function (pct, text) {
+          if (pct > cur) cur = Math.min(100, Math.round(pct));
+          if (fill) fill.style.width = cur + '%';
+          if (pctEl) pctEl.textContent = cur + '%';
+          if (text && statusEl) statusEl.textContent = text;
+        };
+        var trickle = window.setInterval(function () {
+          if (document.body.classList.contains('app-ready') || cur >= 88) {
+            window.clearInterval(trickle);
+            return;
+          }
+          if (cur < 36) {
+            cur += 3;
+            if (fill) fill.style.width = cur + '%';
+            if (pctEl) pctEl.textContent = cur + '%';
+          }
+        }, 120);
+      })();
+    </script>
+    <main id="app">
+      <!-- Dedicated 9:16 mobile portrait game stage -->
+      <div id="game-stage" class="screen-home">
+        <canvas id="game-canvas" aria-label="Clear It Now 3D Cozy Den playfield"></canvas>
+
+        <!-- =================================================================
+             LIVE 3D HOME SCREEN OVERLAY (Orbiting Sunlit 3D Cozy Den Showcase!)
+             ================================================================= -->
+        <section id="home-screen" class="home-screen" aria-label="Clear It Now Home">
+          <!-- Home Row 0: Dynamic Island & TikTok Top-Left Close/Share Safe Utility Strip -->
+          <div class="platform-top-row home-top-row">
+            <div class="home-top-cluster">
+              <button
+                id="btn-home-energy"
+                class="energy-pill-btn"
+                type="button"
+                aria-label="Energy status and refill"
+                title="Energy"
+              >
+                <span id="home-energy-count" class="energy-heart-num">5</span>
+                <span id="home-energy-timer" class="energy-timer-text">Full</span>
+              </button>
+
+              <button
+                id="btn-home-coins"
+                class="coin-pill-btn coin-pill-compact"
+                type="button"
+                aria-label="Coins balance"
+                title="Coins"
+              >
+                <span class="coin-pill-coin" aria-hidden="true">
+                  <img
+                    class="coin-pill-star-img"
+                    src="./assets/ui/icon-coin-star.webp"
+                    alt=""
+                    draggable="false"
+                  />
+                </span>
+                <span class="coin-pill-well">
+                  <span id="home-coin-amount" class="coin-amount-text">250</span>
+                </span>
+                <span class="coin-pill-plus" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M10,4.2 V15.8 M4.2,10 H15.8" stroke="#fffef6" stroke-width="3.2" stroke-linecap="round" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+
+            <button
+              id="btn-home-settings"
+              class="sprite-icon-btn btn-settings-sprite home-top-settings"
+              type="button"
+              aria-label="Open settings"
+              title="Settings"
+            ></button>
+          </div>
+
+          <!-- Hand-Painted Illustrated Life Growth Journey Banner (With Living Active-Stage VFX!) -->
+          <div class="home-logo-wrap">
+            <button
+              id="btn-home-life-timeline"
+              class="life-growth-banner"
+              type="button"
+              aria-label="My Life Growth Journey"
+            >
+              <div class="lgb-header">
+                <span class="lgb-story-tag">MY LIFE JOURNEY</span>
+                <span id="home-life-age-pill" class="lgb-age-now">Age 0 · Birth Eve</span>
+              </div>
+              <div class="lgb-track-wrap" aria-hidden="true">
+                <div class="lgb-track-rail">
+                  <div id="home-life-track-fill" class="lgb-track-fill" style="width: 8%">
+                    <span class="lgb-track-bead"></span>
+                  </div>
+                </div>
+                <div class="lgb-nodes">
+                  <div class="lgb-node is-active" data-stage-idx="0">
+                    <span class="lgb-now-pointer">
+                      <svg viewBox="0 0 24 18" aria-hidden="true">
+                        <path d="M12 16.5 L4.5 7.5 C2.5 5 4.2 1.5 7.6 1.5 C9.6 1.5 11.1 2.7 12 4.1 C12.9 2.7 14.4 1.5 16.4 1.5 C19.8 1.5 21.5 5 19.5 7.5 Z" fill="#ff738f" stroke="#6b2234" stroke-width="2" stroke-linejoin="round" />
+                        <circle cx="9.2" cy="5.2" r="1.4" fill="#fff5f7" />
+                      </svg>
+                    </span>
+                    <span class="lgb-sunburst"></span>
+                    <span class="lgb-ripple"></span>
+                    <span class="lgb-ripple lgb-ripple-2"></span>
+                    <span class="lgb-sparks"><i></i><i></i><i></i><i></i></span>
+                    <span class="lgb-medallion">
+                      <img src="./assets/ui/life-stage-0-baby.webp" alt="Age 0 Baby" draggable="false" />
+                    </span>
+                    <span class="lgb-yr">Age 0</span>
+                  </div>
+                  <div class="lgb-node is-future" data-stage-idx="1">
+                    <span class="lgb-now-pointer">
+                      <svg viewBox="0 0 24 18" aria-hidden="true">
+                        <path d="M12 16.5 L4.5 7.5 C2.5 5 4.2 1.5 7.6 1.5 C9.6 1.5 11.1 2.7 12 4.1 C12.9 2.7 14.4 1.5 16.4 1.5 C19.8 1.5 21.5 5 19.5 7.5 Z" fill="#ff738f" stroke="#6b2234" stroke-width="2" stroke-linejoin="round" />
+                        <circle cx="9.2" cy="5.2" r="1.4" fill="#fff5f7" />
+                      </svg>
+                    </span>
+                    <span class="lgb-sunburst"></span>
+                    <span class="lgb-ripple"></span>
+                    <span class="lgb-ripple lgb-ripple-2"></span>
+                    <span class="lgb-sparks"><i></i><i></i><i></i><i></i></span>
+                    <span class="lgb-medallion">
+                      <img src="./assets/ui/life-stage-1-toddler.webp" alt="Age 2 Toddler" draggable="false" />
+                    </span>
+                    <span class="lgb-yr">Age 2</span>
+                  </div>
+                  <div class="lgb-node is-future" data-stage-idx="2">
+                    <span class="lgb-now-pointer">
+                      <svg viewBox="0 0 24 18" aria-hidden="true">
+                        <path d="M12 16.5 L4.5 7.5 C2.5 5 4.2 1.5 7.6 1.5 C9.6 1.5 11.1 2.7 12 4.1 C12.9 2.7 14.4 1.5 16.4 1.5 C19.8 1.5 21.5 5 19.5 7.5 Z" fill="#ff738f" stroke="#6b2234" stroke-width="2" stroke-linejoin="round" />
+                        <circle cx="9.2" cy="5.2" r="1.4" fill="#fff5f7" />
+                      </svg>
+                    </span>
+                    <span class="lgb-sunburst"></span>
+                    <span class="lgb-ripple"></span>
+                    <span class="lgb-ripple lgb-ripple-2"></span>
+                    <span class="lgb-sparks"><i></i><i></i><i></i><i></i></span>
+                    <span class="lgb-medallion">
+                      <img src="./assets/ui/life-stage-2-kid.webp" alt="Age 6 Kid" draggable="false" />
+                    </span>
+                    <span class="lgb-yr">Age 6</span>
+                  </div>
+                  <div class="lgb-node is-future" data-stage-idx="3">
+                    <span class="lgb-now-pointer">
+                      <svg viewBox="0 0 24 18" aria-hidden="true">
+                        <path d="M12 16.5 L4.5 7.5 C2.5 5 4.2 1.5 7.6 1.5 C9.6 1.5 11.1 2.7 12 4.1 C12.9 2.7 14.4 1.5 16.4 1.5 C19.8 1.5 21.5 5 19.5 7.5 Z" fill="#ff738f" stroke="#6b2234" stroke-width="2" stroke-linejoin="round" />
+                        <circle cx="9.2" cy="5.2" r="1.4" fill="#fff5f7" />
+                      </svg>
+                    </span>
+                    <span class="lgb-sunburst"></span>
+                    <span class="lgb-ripple"></span>
+                    <span class="lgb-ripple lgb-ripple-2"></span>
+                    <span class="lgb-sparks"><i></i><i></i><i></i><i></i></span>
+                    <span class="lgb-medallion">
+                      <img src="./assets/ui/life-stage-3-grad.webp" alt="Age 18 Graduate" draggable="false" />
+                    </span>
+                    <span class="lgb-yr">Age 18</span>
+                  </div>
+                  <div class="lgb-node is-future" data-stage-idx="4">
+                    <span class="lgb-now-pointer">
+                      <svg viewBox="0 0 24 18" aria-hidden="true">
+                        <path d="M12 16.5 L4.5 7.5 C2.5 5 4.2 1.5 7.6 1.5 C9.6 1.5 11.1 2.7 12 4.1 C12.9 2.7 14.4 1.5 16.4 1.5 C19.8 1.5 21.5 5 19.5 7.5 Z" fill="#ff738f" stroke="#6b2234" stroke-width="2" stroke-linejoin="round" />
+                        <circle cx="9.2" cy="5.2" r="1.4" fill="#fff5f7" />
+                      </svg>
+                    </span>
+                    <span class="lgb-sunburst"></span>
+                    <span class="lgb-ripple"></span>
+                    <span class="lgb-ripple lgb-ripple-2"></span>
+                    <span class="lgb-sparks"><i></i><i></i><i></i><i></i></span>
+                    <span class="lgb-medallion">
+                      <img src="./assets/ui/life-stage-4-mom.webp" alt="Age 33 Mom" draggable="false" />
+                    </span>
+                    <span class="lgb-yr">Age 33</span>
+                  </div>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Floating Side Gift & Scrapbook Rail (left-safe!) -->
+          <div class="home-side-rail">
+            <button
+              id="btn-home-daily"
+              class="home-daily-btn"
+              type="button"
+              aria-label="Daily unlimited energy reward"
+            >
+              <img class="home-daily-img" src="./assets/ui/btn-home-daily.webp" alt="" draggable="false" />
+              <span id="home-daily-dot" class="home-notif-dot" aria-hidden="true"></span>
+              <span id="home-daily-caption" class="home-side-caption">10m ∞</span>
+            </button>
+            <button
+              id="btn-home-scrapbook"
+              class="home-scrapbook-btn"
+              type="button"
+              aria-label="Open Life Scrapbook"
+              title="Life Scrapbook"
+            >
+              <svg class="sb-btn-svg" viewBox="0 0 32 32" aria-hidden="true">
+                <rect x="5" y="4" width="22" height="24" rx="4" fill="#f497a9" stroke="#5c2c10" stroke-width="2.4" />
+                <rect x="8.5" y="4" width="18.5" height="24" rx="3" fill="#fff6e6" stroke="#5c2c10" stroke-width="2.2" />
+                <rect x="5" y="4" width="5.5" height="24" rx="2.5" fill="#e06c84" stroke="#5c2c10" stroke-width="2.2" />
+                <rect x="13" y="9" width="10" height="8" rx="1.8" fill="#a8d8ea" stroke="#5c2c10" stroke-width="1.6" />
+                <path d="M18 11.4 L19.1 13.5 L21.4 13.8 L19.7 15.3 L20.1 17.5 L18 16.4 L15.9 17.5 L16.3 15.3 L14.6 13.8 L16.9 13.5 Z" fill="#ffe066" />
+                <path d="M13 21 H23 M13 24 H20" stroke="#a67c52" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <span id="home-scrapbook-count" class="home-side-caption">0/5</span>
+            </button>
+          </div>
+
+          <!-- Open Center 3D Diorama Showcase Window (Pointer passes straight to 3D orbit canvas!) -->
+          <div class="home-3d-window" aria-hidden="true">
+            <div id="home-orbit-hint" class="home-orbit-pill">
+              <img src="./assets/ui/icon-set-camera.webp" alt="" draggable="false" />
+              <span>3D Room · Drag to Spin</span>
+            </div>
+          </div>
+
+          <!-- Bottom Home Stage Plaque & Action Deck (iOS Home Indicator Safe!) -->
+          <div class="home-bottom-deck">
+            <div class="home-level-plaque">
+              <div class="home-level-badge-row">
+                <img class="home-level-wordmark" src="./assets/ui/wordmark-level.webp" alt="Level" draggable="false" />
+                <span id="home-level-num" class="home-level-num">1</span>
+                <span id="home-age-badge" class="home-age-chip hidden">Age 0</span>
+                <span id="home-super-mess-chip" class="home-super-mess-chip hidden">SUPER MESS!</span>
+              </div>
+              <div class="home-level-meta-row">
+                <span id="home-room-name" class="home-room-name">Mom's Nursery Prep</span>
+                <span class="home-meta-dot">•</span>
+                <span id="home-album-progress" class="home-album-mini">0/25 Props</span>
+                <span id="home-stars-badge" class="home-stars-mini" aria-label="Best stars">☆☆☆</span>
+              </div>
+            </div>
+
+            <div class="home-actions-row">
+              <button
+                id="btn-home-levels"
+                class="home-square-art-btn"
+                type="button"
+                aria-label="Levels"
+              >
+                <img src="./assets/ui/btn-home-levels.webp" alt="Levels" draggable="false" />
+              </button>
+
+              <button id="btn-home-play" class="toy-btn toy-btn-teal-hero home-play-hero-btn" type="button">
+                <span class="home-play-main">
+                  <span class="toy-btn-label">PLAY</span>
+                  <img class="toy-btn-icon toy-btn-icon-play" src="./assets/ui/icon-btn-play.webp" alt="" draggable="false" />
+                </span>
+                <span id="home-play-cost" class="energy-cost-chip">
+                  <img src="./assets/ui/icon-heart.webp" alt="" draggable="false" />
+                  <span id="home-play-cost-text">-1</span>
+                </span>
+              </button>
+
+              <button
+                id="btn-home-album"
+                class="home-square-art-btn"
+                type="button"
+                aria-label="3D Collection Album"
+              >
+                <img src="./assets/ui/btn-home-album.webp" alt="Album" draggable="false" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             IN-GAME COMPACT SINGLE-ROW HUD (No Energy Pill -> Max 3D Room Space!)
+             ================================================================= -->
+        <header id="top-hud" aria-label="Sorting controls">
+          <div class="hud-shell">
+            <!-- Merged Row 0: [Left-Aligned Coins + Settings] | [True-Centered Title & Progress] | [Exact TikTok Top-Right Capsule Reserve] -->
+            <div class="game-top-bar">
+              <!-- Kept hidden in gameplay (Energy is shown on Home Screen only!) -->
+              <button
+                id="btn-game-energy"
+                class="energy-pill-btn hidden"
+                type="button"
+                aria-hidden="true"
+                tabindex="-1"
+              >
+                <span id="game-energy-count" class="energy-heart-num">5</span>
+                <span id="game-energy-timer" class="energy-timer-text">Full</span>
+              </button>
+
+              <div class="game-top-left">
+                <button
+                  id="btn-coins"
+                  class="coin-pill-btn coin-pill-hud"
+                  type="button"
+                  aria-label="Coins balance"
+                  title="Coins"
+                >
+                  <span class="coin-pill-coin" aria-hidden="true">
+                    <img
+                      class="coin-pill-star-img"
+                      src="./assets/ui/icon-coin-star.webp"
+                      alt=""
+                      draggable="false"
+                    />
+                  </span>
+                  <span class="coin-pill-well">
+                    <span id="coin-amount" class="coin-amount-text">250</span>
+                  </span>
+                  <span class="coin-pill-plus" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M10,4.2 V15.8 M4.2,10 H15.8" stroke="#fffef6" stroke-width="3.2" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+
+              <div class="hud-title-block">
+                <span id="hud-level-badge" class="hud-level-badge">Lv.1</span>
+                <div class="hud-title-meta">
+                  <h1 id="level-title">Mom's Nursery</h1>
+                  <div class="header-mini-track" aria-hidden="true">
+                    <div id="header-progress-fill" class="header-mini-fill"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Settings tucked cleanly left of Native Top-Right TikTok Capsule (••• | ✕) -->
+              <div class="game-top-right">
+                <button
+                  id="btn-settings"
+                  class="sprite-icon-btn btn-settings-sprite game-top-settings"
+                  type="button"
+                  aria-label="Open settings"
+                  title="Settings"
+                ></button>
+                <div class="game-top-tiktok-reserve" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <!-- Row 1: 3 Illustrated Sorting Crates (2 active + 1 Watch Ad bonus box) -->
+            <div id="boxes-row" class="boxes-row" role="group" aria-label="Category sorting boxes"></div>
+
+            <!-- Row 2: Illustrated 7-Slot Temporary Buffer Tray (5 open + 2 Watch Ad locked slots) -->
+            <div id="tray-bar" class="tray-bar" role="group" aria-label="Temporary holding tray"></div>
+
+            <!-- Row 3: Golden 3-Slot Overflow Reserve Dock (Shown when player revives with +3 Slots!) -->
+            <div id="overflow-tray-bar" class="overflow-tray-bar hidden" role="group" aria-label="Golden reserve slots"></div>
+          </div>
+        </header>
+
+        <!-- Left-Edge Floating Life Age & Scrapbook Bookmark (Always shows Age cleanly without crowding Top Bar!) -->
+        <button
+          id="btn-hud-scrapbook"
+          class="hud-scrapbook-float"
+          type="button"
+          aria-label="Open Life Scrapbook"
+          title="Life Scrapbook"
+        >
+          <span id="hud-age-icon" class="hud-age-stage-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8.5" y="9" width="7" height="11" rx="2.5" fill="#fffaf0" stroke="#5c2c10" stroke-width="1.8" />
+              <rect x="8" y="6.8" width="8" height="2.6" rx="1.2" fill="#8ecae6" stroke="#5c2c10" stroke-width="1.5" />
+              <path d="M10.4 6.8 C10.4 4.2 13.6 4.2 13.6 6.8" fill="#f4c57a" stroke="#5c2c10" stroke-width="1.5" />
+            </svg>
+          </span>
+          <span id="hud-age-badge" class="hud-age-bookmark-txt">Age 0</span>
+          <span class="hud-sb-sep" aria-hidden="true"></span>
+          <span id="hud-scrapbook-count" class="hud-scrapbook-num">0/5</span>
+        </button>
+
+        <!-- Cinematic 1.8s Enter-Level Growth Chapter Title Card (Pointer-transparent!) -->
+        <div id="level-age-intro" class="level-age-intro hidden" aria-hidden="true">
+          <div class="lai-ribbon">
+            <span class="lai-kicker">MY LIFE STORY</span>
+            <div id="lai-age-line" class="lai-age-line">Age 0 · Birth Eve</div>
+            <div class="lai-divider"><span></span><i></i><span></span></div>
+            <div id="lai-room-line" class="lai-room-line">Mom's Nursery</div>
+          </div>
+        </div>
+
+        <!-- Right-Edge Auto-Slide Remaining / Stacked / Boxes Counter Ribbon (Slides in at Start & Packing Events!) -->
+        <div
+          id="stack-counter"
+          class="side-counter-pill"
+          role="status"
+          aria-live="polite"
+          aria-hidden="true"
+          aria-label="25 left, 13 stacked, 0 of 5 boxes"
+          title="25 left · 13 stacked · 0/5 boxes"
+        >
+          <span class="hud-count-item is-left" title="Items left to sort">
+            <svg class="hud-count-icon" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M10 2.4 L17 6.1 L17 13.9 L10 17.6 L3 13.9 L3 6.1 Z" fill="#f7b944" stroke="#4f2206" stroke-width="1.7" stroke-linejoin="round" />
+              <path d="M10 2.4 L17 6.1 L10 9.6 L3 6.1 Z" fill="#ffe48c" stroke="#4f2206" stroke-width="1.4" stroke-linejoin="round" />
+              <path d="M10 9.6 L10 17.6" stroke="#4f2206" stroke-width="1.4" />
+              <path d="M10 9.6 L17 6.1 L17 13.9 L10 17.6 Z" fill="#d9821e" opacity="0.58" />
+            </svg>
+            <span id="hud-left-num" class="hud-count-num">25</span>
+          </span>
+          <span class="hud-count-divider" aria-hidden="true"></span>
+          <span id="hud-stacked-chip" class="hud-count-item is-stacked" title="Stacked / buried items">
+            <svg class="hud-count-icon" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M2.8 13.4 L10 16.9 L17.2 13.4 L10 9.9 Z" fill="#c97428" stroke="#4f2206" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M2.8 10 L10 13.5 L17.2 10 L10 6.5 Z" fill="#eba03a" stroke="#4f2206" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M2.8 6.6 L10 10.1 L17.2 6.6 L10 3.1 Z" fill="#ffe27a" stroke="#4f2206" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span id="hud-stacked-num" class="hud-count-num">13</span>
+          </span>
+          <span class="hud-count-divider" aria-hidden="true"></span>
+          <span class="hud-count-item is-boxes" title="Boxes completed">
+            <svg class="hud-count-icon" viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="2.6" y="4.2" width="14.8" height="12.2" rx="3" fill="#5fd642" stroke="#1b4f0c" stroke-width="1.6" />
+              <path d="M6.4 10.4 L8.9 12.9 L13.8 7.8" fill="none" stroke="#fffef6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="hud-boxes-num" class="hud-count-num">0/5</span>
+          </span>
+        </div>
+
+        <!-- Petite Right-Edge Progress Milestone Ribbon (25% / 50% / 75% / 90% Cozy Wood & Ring Pop!) -->
+        <div
+          id="progress-milestone-pill"
+          class="progress-milestone-pill"
+          role="status"
+          aria-live="polite"
+          aria-hidden="true"
+        >
+          <div class="milestone-ring-wrap">
+            <svg class="milestone-ring-svg" viewBox="0 0 40 40" aria-hidden="true">
+              <defs>
+                <linearGradient id="milestone-grad-25" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#8cf75c" />
+                  <stop offset="100%" stop-color="#22b852" />
+                </linearGradient>
+                <linearGradient id="milestone-grad-50" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#9cf964" />
+                  <stop offset="100%" stop-color="#17b878" />
+                </linearGradient>
+                <linearGradient id="milestone-grad-75" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#b4fa4c" />
+                  <stop offset="100%" stop-color="#f5b822" />
+                </linearGradient>
+                <linearGradient id="milestone-grad-90" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff066" />
+                  <stop offset="100%" stop-color="#ff8a24" />
+                </linearGradient>
+              </defs>
+              <circle class="milestone-ring-track" cx="20" cy="20" r="15.5" pathLength="100" />
+              <circle
+                id="milestone-ring-arc"
+                class="milestone-ring-arc"
+                cx="20"
+                cy="20"
+                r="15.5"
+                pathLength="100"
+                stroke-dasharray="100"
+                stroke-dashoffset="100"
+              />
+              <g id="milestone-ring-spark" class="milestone-ring-spark" transform="translate(20, 4.5)">
+                <path
+                  d="M0,-4.4 L1.15,-1.15 L4.4,0 L1.15,1.15 L0,4.4 L-1.15,1.15 L-4.4,0 L-1.15,-1.15 Z"
+                  fill="#fffbe0"
+                  stroke="#f59f00"
+                  stroke-width="0.65"
+                />
+              </g>
+            </svg>
+            <span id="milestone-pct-text" class="milestone-pct-text">25%</span>
+          </div>
+          <span id="milestone-label-text" class="milestone-label-text">Tidy!</span>
+        </div>
+
+        <!-- Overlay FX Layer for Unlock Shockwaves, Seal Stamps, Tray Flyers, Heart Launch, Fail Burst & 3D Coach Hand -->
+        <div id="fx-layer" class="fx-layer" aria-hidden="true">
+          <div id="tray-category-callout" class="tray-category-callout hidden" role="status" aria-live="polite">
+            <span class="tray-callout-caret" aria-hidden="true"></span>
+            <span id="tray-callout-dot" class="tray-callout-dot" aria-hidden="true"></span>
+            <span id="tray-callout-text" class="tray-callout-text">Gadgets</span>
+          </div>
+          <div id="coach-pointer" class="coach-pointer hidden">
+            <div class="coach-ring"></div>
+            <img loading="lazy" decoding="async" class="coach-hand-img" src="./assets/ui/coach-hand.webp" alt="" draggable="false" />
+          </div>
+        </div>
+
+        <!-- Level 2 Animated Two-Finger Pinch-to-Zoom Gesture Guide (Non-blocking, auto-dismisses on pinch/tap!) -->
+        <div id="pinch-zoom-guide" class="pinch-zoom-guide hidden" role="status" aria-live="polite" aria-hidden="true">
+          <div class="pinch-stage">
+            <div class="pinch-expand-ring" aria-hidden="true"></div>
+            <svg class="pinch-arrows-svg" viewBox="0 0 140 100" aria-hidden="true">
+              <line x1="34" y1="71" x2="106" y2="29" stroke="#fff6cc" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round" opacity="0.9" />
+              <polyline points="42,76 26,76 31,61" fill="none" stroke="#ffd43b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+              <polyline points="98,24 114,24 109,39" fill="none" stroke="#ffd43b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="pinch-finger pinch-finger-left">
+              <span class="pinch-touch-dot"></span>
+              <img loading="lazy" decoding="async" class="pinch-hand-img" src="./assets/ui/coach-hand.webp" alt="" draggable="false" />
+            </div>
+            <div class="pinch-finger pinch-finger-right">
+              <span class="pinch-touch-dot"></span>
+              <img loading="lazy" decoding="async" class="pinch-hand-img" src="./assets/ui/coach-hand.webp" alt="" draggable="false" />
+            </div>
+          </div>
+          <div class="pinch-guide-pill">
+            <svg class="pinch-pill-icon" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="8.8" cy="8.8" r="5.6" fill="#fff7d6" stroke="#522408" stroke-width="2" />
+              <path d="M13.1 13.1 L17.4 17.4" stroke="#522408" stroke-width="2.6" stroke-linecap="round" />
+              <path d="M6.4 8.8 H11.2 M8.8 6.4 V11.2" stroke="#d96b14" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span>Pinch to Zoom</span>
+          </div>
+        </div>
+
+        <!-- Bottom floating feedback & onboarding coach card (sits cleanly above the 4-Booster Dock!) -->
+        <div id="bottom-banner" class="bottom-banner" aria-live="polite">
+          <div id="coach-card" class="coach-card hidden">
+            <img loading="lazy" decoding="async" id="coach-card-icon" class="coach-card-icon" src="./assets/ui/cat-snacks.webp" alt="" draggable="false" />
+            <div class="coach-card-copy">
+              <span id="coach-step-tag" class="coach-step-tag">STEP 1 · MATCH</span>
+              <span id="coach-card-text" class="coach-card-text">Tap Movie Popcorn to pack Snacks!</span>
+            </div>
+          </div>
+          <div id="toast-pill" class="toast-pill hidden"></div>
+        </div>
+
+        <!-- Bottom 4-Booster Illustrated Wooden Dock (iOS Home Indicator Safe!) -->
+        <nav id="bottom-boosters" class="bottom-boosters" aria-label="Power-up boosters">
+          <div class="booster-dock-rail" aria-hidden="true"></div>
+          <div class="booster-buttons-grid">
+            <button id="btn-boost-undo" class="booster-slot-btn" type="button" aria-label="Undo booster">
+              <span class="booster-keycap">
+                <img class="booster-icon-img" src="./assets/ui/icon-boost-undo.webp" alt="" draggable="false" />
+                <span id="badge-boost-undo" class="booster-count-badge">3</span>
+              </span>
+              <span class="booster-slot-label">Undo</span>
+            </button>
+
+            <button id="btn-boost-hint" class="booster-slot-btn" type="button" aria-label="Hint booster">
+              <span class="booster-keycap">
+                <img class="booster-icon-img" src="./assets/ui/icon-boost-hint.webp" alt="" draggable="false" />
+                <span id="badge-boost-hint" class="booster-count-badge">2</span>
+              </span>
+              <span class="booster-slot-label">Hint</span>
+            </button>
+
+            <button id="btn-boost-magnet" class="booster-slot-btn" type="button" aria-label="Magnet booster">
+              <span class="booster-keycap">
+                <img class="booster-icon-img" src="./assets/ui/icon-boost-magnet.webp" alt="" draggable="false" />
+                <span id="badge-boost-magnet" class="booster-count-badge">2</span>
+              </span>
+              <span class="booster-slot-label">Magnet</span>
+            </button>
+
+            <button id="btn-boost-shuffle" class="booster-slot-btn" type="button" aria-label="Shuffle booster">
+              <span class="booster-keycap">
+                <img class="booster-icon-img" src="./assets/ui/icon-boost-shuffle.webp" alt="" draggable="false" />
+                <span id="badge-boost-shuffle" class="booster-count-badge">2</span>
+              </span>
+              <span class="booster-slot-label">Shuffle</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- Gamified Settings Modal -->
+        <div
+          id="modal-settings"
+          class="modal-backdrop hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Settings"
+        >
+          <div class="cartoon-modal modal-settings-card">
+            <button
+              id="btn-settings-close"
+              class="modal-close-btn"
+              type="button"
+              aria-label="Close settings"
+            ></button>
+            <div class="modal-wordmark-header">
+              <img loading="lazy"
+                id="settings-heading"
+                class="modal-wordmark-img"
+                src="./assets/ui/wordmark-settings.webp"
+                alt="Settings"
+                draggable="false"
+              />
+            </div>
+            <div class="settings-list">
+              <button id="row-toggle-sfx" class="setting-clean-row" type="button" role="switch" aria-checked="true">
+                <span class="setting-label-group">
+                  <img loading="lazy" class="setting-mini-icon" src="./assets/ui/icon-set-sound.webp" alt="" draggable="false" />
+                  <span>SFX &amp; Voice</span>
+                </span>
+                <span class="sprite-toggle is-on" aria-hidden="true"></span>
+              </button>
+
+              <button id="row-toggle-music" class="setting-clean-row" type="button" role="switch" aria-checked="true">
+                <span class="setting-label-group">
+                  <svg class="setting-mini-icon" viewBox="0 0 28 28" aria-hidden="true">
+                    <circle cx="14" cy="14" r="12" fill="#f8d468" stroke="#6b3810" stroke-width="2" />
+                    <path d="M12 18.5 V9.5 L19.5 8 V16.5" fill="none" stroke="#5c2c0c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="10" cy="19" r="2.4" fill="#5c2c0c" />
+                    <circle cx="17.5" cy="17.2" r="2.4" fill="#5c2c0c" />
+                  </svg>
+                  <span>Music</span>
+                </span>
+                <span class="sprite-toggle is-on" aria-hidden="true"></span>
+              </button>
+
+              <button id="row-toggle-highlight" class="setting-clean-row" type="button" role="switch" aria-checked="true">
+                <span class="setting-label-group">
+                  <img loading="lazy" class="setting-mini-icon" src="./assets/ui/icon-set-sparkle.webp" alt="" draggable="false" />
+                  <span>Highlight</span>
+                </span>
+                <span class="sprite-toggle is-on" aria-hidden="true"></span>
+              </button>
+
+              <button id="row-toggle-parallax" class="setting-clean-row" type="button" role="switch" aria-checked="true">
+                <span class="setting-label-group">
+                  <img loading="lazy" class="setting-mini-icon" src="./assets/ui/icon-set-camera.webp" alt="" draggable="false" />
+                  <span>3D Tilt</span>
+                </span>
+                <span class="sprite-toggle is-on" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div class="settings-divider" aria-hidden="true"></div>
+
+            <div class="settings-action-deck">
+              <div id="settings-game-secondary-row" class="settings-secondary-row settings-three-col">
+                <button
+                  id="btn-settings-home"
+                  class="toy-btn toy-btn-amber-sq"
+                  type="button"
+                  aria-label="Return to home screen"
+                  title="Home"
+                >
+                  <img loading="lazy" class="toy-btn-icon-only" src="./assets/ui/icon-btn-home.webp" alt="" draggable="false" />
+                </button>
+                <button
+                  id="btn-settings-hint"
+                  class="toy-btn toy-btn-amber-sq"
+                  type="button"
+                  aria-label="Show move hint"
+                  title="Show Hint"
+                >
+                  <img loading="lazy" class="toy-btn-icon-only" src="./assets/ui/icon-btn-hint.webp" alt="" draggable="false" />
+                </button>
+                <button id="btn-settings-restart" class="toy-btn toy-btn-amber-wide" type="button">
+                  <span class="toy-btn-label">Replay</span>
+                  <img loading="lazy" class="toy-btn-icon" src="./assets/ui/icon-btn-replay.webp" alt="" draggable="false" />
+                </button>
+              </div>
+              <button id="btn-settings-resume" class="toy-btn toy-btn-teal-hero" type="button">
+                <span class="toy-btn-label">Continue</span>
+                <img loading="lazy" class="toy-btn-icon toy-btn-icon-play" src="./assets/ui/icon-btn-play.webp" alt="" draggable="false" />
+              </button>
+            </div>
+
+            <div class="settings-footer-meta">
+              <span id="settings-level-meta">Level 1 · Cozy Den</span>
+              <span>v1.2 · 3D</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Energy & Stamina Refill Modal -->
+        <div
+          id="modal-energy"
+          class="modal-backdrop hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="energy-modal-title"
+        >
+          <div class="cartoon-modal modal-energy-card">
+            <button
+              id="btn-energy-close"
+              class="modal-close-btn"
+              type="button"
+              aria-label="Close energy modal"
+            ></button>
+            <div class="modal-ribbon">
+              <h2 id="energy-modal-title">Energy</h2>
+            </div>
+            <div class="modal-body energy-modal-body">
+              <div class="energy-hearts-showcase">
+                <div id="energy-hearts-row" class="energy-hearts-row" aria-label="Heart meter"></div>
+                <p id="energy-status-line" class="energy-status-line">5 / 5 Hearts · Full Energy!</p>
+              </div>
+
+              <div class="energy-options-deck">
+                <button id="btn-energy-daily" class="toy-btn toy-btn-teal-hero energy-opt-btn" type="button">
+                  <span class="toy-btn-label" id="btn-energy-daily-label">Free 10m ∞</span>
+                  <img loading="lazy" class="toy-btn-icon" src="./assets/ui/icon-star-burst.webp" alt="" draggable="false" />
+                </button>
+
+                <button id="btn-energy-ad" class="toy-btn toy-btn-blue-hero energy-opt-btn" type="button">
+                  <span class="toy-btn-label">+2 Hearts</span>
+                  <img loading="lazy" class="toy-btn-icon toy-btn-icon-ad" src="./assets/ui/icon-btn-ad.webp" alt="" draggable="false" />
+                </button>
+
+                <button id="btn-energy-coins" class="toy-btn toy-btn-amber-wide energy-opt-btn" type="button">
+                  <span class="toy-btn-label" id="btn-energy-coins-label">Full Refill · 100</span>
+                  <img loading="lazy" class="toy-btn-icon" src="./assets/ui/icon-heart.webp" alt="" draggable="false" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Levels Selector Modal (Level 1 Cozy Den + Level 2 Whose Room? SUPER MESS!) -->
+        <div
+          id="modal-levels"
+          class="modal-backdrop hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="levels-modal-title"
+        >
+          <div class="cartoon-modal modal-levels-card">
+            <button
+              id="btn-levels-close"
+              class="modal-close-btn"
+              type="button"
+              aria-label="Close levels"
+            ></button>
+            <div class="modal-ribbon">
+              <h2 id="levels-modal-title">My Life</h2>
+            </div>
+            <div class="levels-timeline-frame">
+              <div id="levels-list" class="levels-list"></div>
+            </div>
+            <div class="modal-toy-actions">
+              <button id="btn-levels-play" class="toy-btn toy-btn-teal-hero" type="button">
+                <span id="btn-levels-play-label" class="toy-btn-label">Play Age 0 · Lv.1</span>
+                <img loading="lazy" class="toy-btn-icon toy-btn-icon-play" src="./assets/ui/icon-btn-play.webp" alt="" draggable="false" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D Prop Collection Album Modal (Dynamic Level 1–10 Tabs!) -->
+        <div
+          id="modal-album"
+          class="modal-backdrop hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="album-modal-title"
+        >
+          <div class="cartoon-modal modal-album-card">
+            <button
+              id="btn-album-close"
+              class="modal-close-btn"
+              type="button"
+              aria-label="Close album"
+            ></button>
+            <div class="modal-ribbon">
+              <h2 id="album-modal-title">3D Collection</h2>
+            </div>
+
+            <!-- Compact Game Stage Switcher Bar (Scalable to 400+ Levels, Zero 5-Row Wall!) -->
+            <div class="album-stage-switcher">
+              <button id="btn-album-prev" class="album-nav-arrow" type="button" aria-label="Previous stage">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M12.5 4.5 L7 10 L12.5 15.5" fill="none" stroke="#5b2c0c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <div class="album-stage-center">
+                <div class="album-stage-head">
+                  <span id="album-stage-badge" class="album-stage-lv">Lv.1</span>
+                  <span id="album-stage-title" class="album-stage-title">Mom's Nursery</span>
+                </div>
+                <div class="album-prog-row">
+                  <div class="album-prog-track"><div id="album-prog-fill" class="album-prog-fill" style="width: 20%"></div></div>
+                  <span id="album-subtitle" class="album-prog-num">0 / 25</span>
+                </div>
+              </div>
+              <button id="btn-album-next" class="album-nav-arrow" type="button" aria-label="Next stage">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M7.5 4.5 L13 10 L7.5 15.5" fill="none" stroke="#5b2c0c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Single-Line Horizontal Swipeable Level Ribbon (Never wraps!) -->
+            <div id="album-tabs" class="album-tabs-strip" role="tablist"></div>
+
+            <!-- Strictly Inset Parchment Viewport (Zero Wooden-Frame Overflow!) -->
+            <div class="album-grid-frame">
+              <div id="album-grid" class="album-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Watch Ad Reward Preview Modal (Crate / Tray Slot / +2 Energy Hearts!) -->
+        <div
+          id="modal-ad"
+          class="modal-backdrop hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ad-heading"
+        >
+          <div class="cartoon-modal modal-ad-theme">
+            <button
+              id="btn-ad-close"
+              class="modal-close-btn"
+              type="button"
+              aria-label="Cancel reward preview"
+            ></button>
+            <div class="modal-ribbon">
+              <h2 id="ad-heading">Unlock Slot</h2>
+            </div>
+            <div class="modal-body">
+              <div class="ad-reward-showcase">
+                <div class="ad-showcase-glow" aria-hidden="true"></div>
+                <img loading="lazy" id="ad-preview-base" class="ad-preview-base" src="./assets/ui/crate-active.webp" alt="" draggable="false" />
+                <img loading="lazy" id="ad-preview-padlock" class="ad-preview-padlock" src="./assets/ui/unlock-padlock.webp" alt="" draggable="false" />
+              </div>
+              <p id="ad-desc" class="modal-lead">Watch a quick ad to unlock a 3rd sorting crate!</p>
+
+              <!-- Animated Golden Ad Progress Bar (visible during 1.35s simulated ad playback) -->
+              <div id="ad-progress-wrap" class="ad-progress-wrap hidden">
+                <div class="ad-progress-track">
+                  <div id="ad-progress-fill" class="ad-progress-fill"></div>
+                </div>
+                <span id="ad-progress-text" class="ad-progress-text">Watching Ad Preview…</span>
+              </div>
+            </div>
+            <div id="ad-actions" class="modal-toy-actions">
+              <button id="btn-ad-watch" class="toy-btn toy-btn-blue-hero" type="button">
+                <span class="toy-btn-label">Watch Ad</span>
+                <img loading="lazy" class="toy-btn-icon toy-btn-icon-ad" src="./assets/ui/icon-btn-ad.webp" alt="" draggable="false" />
+              </button>
+              <button id="btn-ad-cancel" class="toy-btn toy-btn-amber-wide toy-btn-compact" type="button">
+                <span class="toy-btn-label">Not Now</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 1: Tray Full! Revive Rescue Overlay (Matches Reference Image 2 in Cozy Den 3D Toy UI!) -->
+        <div
+          id="modal-fail"
+          class="modal-backdrop fail-rescue-overlay hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tray Full"
+        >
+          <div class="fail-rescue-shell">
+            <!-- Top Row: Live Coin Balance Pill (opens Shop) + Red Close Button (declines revive -> Level Failed) -->
+            <div class="overlay-top-bar">
+              <button
+                id="btn-fail-coins"
+                class="coin-pill-btn coin-pill-compact"
+                type="button"
+                aria-label="Open coin shop"
+                title="Coin Shop"
+              >
+                <span class="coin-pill-coin" aria-hidden="true">
+                  <svg viewBox="0 0 44 44" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="coin-rim-f" x1="15%" y1="5%" x2="85%" y2="95%">
+                        <stop offset="0%" stop-color="#fff8b0" />
+                        <stop offset="45%" stop-color="#ffd034" />
+                        <stop offset="100%" stop-color="#d87a08" />
+                      </linearGradient>
+                      <radialGradient id="coin-face-f" cx="38%" cy="32%" r="65%">
+                        <stop offset="0%" stop-color="#ffe76a" />
+                        <stop offset="68%" stop-color="#f7b01e" />
+                        <stop offset="100%" stop-color="#cc6f08" />
+                      </radialGradient>
+                    </defs>
+                    <circle cx="22" cy="22" r="20" fill="url(#coin-rim-f)" stroke="#4c2108" stroke-width="2.8" />
+                    <circle cx="22" cy="22" r="14.5" fill="url(#coin-face-f)" stroke="#b35c04" stroke-width="1.6" />
+                    <path d="M11.5,14.5 A13.5,13.5 0 0,1 25,8.5" fill="none" stroke="#fffce0" stroke-width="2.6" stroke-linecap="round" opacity="0.88" />
+                    <path d="M22,12.2 L24.8,17.8 L31,18.7 L26.5,23.1 L27.6,29.3 L22,26.3 L16.4,29.3 L17.5,23.1 L13,18.7 L19.2,17.8 Z" fill="#fff394" stroke="#a85004" stroke-width="1.5" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span class="coin-pill-well">
+                  <span id="fail-coin-amount" class="coin-amount-text">250</span>
+                </span>
+                <span class="coin-pill-plus" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M10,4.2 V15.8 M4.2,10 H15.8" stroke="#fffef6" stroke-width="3.2" stroke-linecap="round" />
+                  </svg>
+                </span>
+              </button>
+
+              <button
+                id="btn-fail-close"
+                class="overlay-red-close-btn"
+                type="button"
+                aria-label="Decline revive and end run"
+                title="Give Up"
+              ></button>
+            </div>
+
+            <!-- Hand-Painted Arched 3D Wordmark -->
+            <div class="fail-title-wrap">
+              <img
+                loading="lazy"
+                decoding="async"
+                class="fail-wordmark-img"
+                src="./assets/ui/wordmark-tray-full.webp"
+                alt="Tray Full!"
+                draggable="false"
+              />
+            </div>
+
+            <!-- Hand-Painted Centerpiece Diagram: Illustrated Wood 5-Slot Tray + Glowing Hand-Painted Golden 3-Slot Tray + Jelly Green Arrow -->
+            <div class="fail-visual-stage" aria-hidden="true">
+              <div class="fail-sunrays-spin"></div>
+              <div class="fail-sunburst-glow"></div>
+              <div id="fail-demo-slots" class="fail-demo-main-tray"></div>
+              <div class="fail-overflow-row">
+                <div id="fail-demo-overflow" class="fail-demo-golden-tray"></div>
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  class="fail-green-arrow"
+                  src="./assets/ui/arrow-revive-green.webp"
+                  alt=""
+                  draggable="false"
+                />
+              </div>
+            </div>
+
+            <!-- Dual Hand-Painted 3D Jelly Revive Buttons (+3 Slots 900 Coins | +1 Slot Watch Ad) + Hold to Peek -->
+            <div class="fail-bottom-deck">
+              <div class="fail-dual-actions">
+                <div class="fail-cta-col">
+                  <span class="fail-slot-ribbon">+3 Slots</span>
+                  <button id="btn-fail-revive-coins" class="rescue-pill-btn rescue-pill-green" type="button">
+                    <span class="rescue-btn-label">Continue</span>
+                    <span class="rescue-coin-badge">
+                      <img loading="lazy" decoding="async" class="rescue-coin-img" src="./assets/ui/icon-coin-star.webp" alt="" draggable="false" />
+                      <span id="fail-revive-cost-text">900</span>
+                    </span>
+                  </button>
+                </div>
+
+                <div class="fail-cta-col">
+                  <span class="fail-slot-ribbon">+1 Slot</span>
+                  <button id="btn-fail-revive-ad" class="rescue-pill-btn rescue-pill-blue" type="button">
+                    <span class="rescue-btn-label">Continue</span>
+                    <img loading="lazy" decoding="async" class="rescue-ad-img" src="./assets/ui/icon-btn-ad.webp" alt="" draggable="false" />
+                  </button>
+                </div>
+              </div>
+
+              <button id="btn-fail-peek" class="fail-peek-btn" type="button">
+                Hold to Peek Room
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Level Failed / Hand-Painted Broken Heart Screen -->
+        <div
+          id="modal-gameover"
+          class="modal-backdrop gameover-overlay hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Level Failed"
+        >
+          <div class="gameover-shell">
+            <div class="overlay-top-bar overlay-top-bar-right">
+              <button
+                id="btn-gameover-close"
+                class="overlay-red-close-btn"
+                type="button"
+                aria-label="Return to home screen"
+                title="Home"
+              ></button>
+            </div>
+
+            <div class="gameover-center">
+              <img
+                loading="lazy"
+                decoding="async"
+                class="gameover-wordmark-img"
+                src="./assets/ui/wordmark-level-failed.webp"
+                alt="Level Failed"
+                draggable="false"
+              />
+
+              <div class="broken-heart-stage" aria-hidden="true">
+                <div class="broken-heart-aura"></div>
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  class="broken-heart-img"
+                  src="./assets/ui/icon-broken-heart.webp"
+                  alt=""
+                  draggable="false"
+                />
+              </div>
+
+              <p id="gameover-sub" class="gameover-sub">You lost a life</p>
+
+              <button id="btn-gameover-retry" class="gameover-retry-btn" type="button">
+                <span id="gameover-retry-label">Try Again</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coin Shop Modal (Hand-Painted Cozy Den Storefront & 6 Escalating Treasure Packs!) -->
+        <div
+          id="modal-shop"
+          class="modal-backdrop shop-overlay hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shop-modal-title"
+        >
+          <div class="shop-shell">
+            <div class="shop-header-bar">
+              <div class="coin-pill-btn coin-pill-compact shop-balance-pill" aria-label="Current coins">
+                <span class="coin-pill-coin" aria-hidden="true">
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    class="shop-balance-coin-img"
+                    src="./assets/ui/icon-coin-star.webp"
+                    alt=""
+                    draggable="false"
+                  />
+                </span>
+                <span class="coin-pill-well">
+                  <span id="shop-coin-amount" class="coin-amount-text">250</span>
+                </span>
+              </div>
+
+              <h2 id="shop-modal-title" class="shop-header-sr">Shop</h2>
+              <img
+                loading="lazy"
+                decoding="async"
+                class="shop-wordmark-img"
+                src="./assets/ui/wordmark-shop.webp"
+                alt="Shop"
+                draggable="false"
+              />
+
+              <button
+                id="btn-shop-close"
+                class="overlay-red-close-btn"
+                type="button"
+                aria-label="Close coin shop"
+                title="Close"
+              ></button>
+            </div>
+
+            <div class="shop-body">
+              <div id="shop-packs-grid" class="shop-packs-grid" role="list" aria-label="Coin packs"></div>
+              <p class="shop-demo-note">Tap any pack to top up Coins instantly (demo store)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Patchwork Teddy Warm Story Quote Bubble -->
+        <div id="teddy-quote-bubble" class="teddy-quote-bubble hidden" role="status" aria-live="polite">
+          <div class="teddy-quote-head">
+            <svg class="sb-inline-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6.5" cy="7" r="3.5" fill="#d9b392" stroke="#5e3214" stroke-width="1.8" />
+              <circle cx="17.5" cy="7" r="3.5" fill="#a8d8ea" stroke="#5e3214" stroke-width="1.8" />
+              <circle cx="12" cy="13" r="7.5" fill="#f3e0ce" stroke="#5e3214" stroke-width="1.9" />
+              <ellipse cx="12" cy="15.2" rx="3.4" ry="2.5" fill="#fffaf2" />
+              <circle cx="9.2" cy="11.6" r="1.15" fill="#422614" />
+              <circle cx="14.8" cy="11.6" r="1.15" fill="#422614" />
+              <ellipse cx="12" cy="14.2" rx="1.4" ry="1" fill="#7a4c32" />
+            </svg>
+            <span>Patchwork Teddy</span>
+          </div>
+          <p id="teddy-quote-en" class="teddy-quote-en"></p>
+        </div>
+
+        <!-- Polaroid Memory Relic Discovery / Tidy Reveal Snapshot Overlay -->
+        <div id="polaroid-overlay" class="polaroid-overlay hidden" role="dialog" aria-modal="false" aria-label="Memory Polaroid">
+          <div class="polaroid-flash" id="polaroid-flash"></div>
+          <div class="polaroid-card" id="polaroid-card">
+            <div class="polaroid-washi-tape" aria-hidden="true"></div>
+            <span id="polaroid-badge" class="polaroid-badge">MEMORY RELIC</span>
+            <div id="polaroid-photo-frame" class="polaroid-photo-frame">
+              <div id="polaroid-thumb-host" class="polaroid-thumb-host"></div>
+              <span id="polaroid-age-stamp" class="polaroid-age-stamp">Age 0</span>
+            </div>
+            <div class="polaroid-caption-box">
+              <h3 id="polaroid-title-en" class="polaroid-title-en">Mom's Ultrasound Strip</h3>
+              <p id="polaroid-caption-en" class="polaroid-caption-en">"Our very first photo together."</p>
+            </div>
+            <button id="btn-polaroid-close" class="toy-btn toy-btn-teal-hero polaroid-ok-btn" type="button">
+              <span class="toy-btn-label">Keep in Scrapbook</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Life Scrapbook Modal (Tactile Casual Game Album: Polaroids, Stitched Teddy & Then-and-Now Spreads!) -->
+        <div
+          id="modal-scrapbook"
+          class="modal-backdrop hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="scrapbook-modal-title"
+        >
+          <div class="cartoon-modal modal-scrapbook-card">
+            <button
+              id="btn-scrapbook-close"
+              class="modal-close-btn"
+              type="button"
+              aria-label="Close scrapbook"
+            ></button>
+            <div class="modal-ribbon">
+              <h2 id="scrapbook-modal-title">Life Scrapbook</h2>
+            </div>
+            <div class="scrapbook-tabs" role="tablist">
+              <button id="tab-sb-relics" class="sb-tab-btn is-active" data-sb-tab="relics" type="button">
+                <svg class="sb-tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="6" width="18" height="14" rx="3.2" fill="#a8d8ea" stroke="#5b2c10" stroke-width="2" />
+                  <path d="M8 6 L9.6 3.6 H14.4 L16 6" fill="#fbe3a1" stroke="#5b2c10" stroke-width="1.9" stroke-linejoin="round" />
+                  <circle cx="12" cy="13" r="4" fill="#fffaf0" stroke="#5b2c10" stroke-width="1.9" />
+                  <circle cx="12" cy="13" r="1.8" fill="#6ec6e6" />
+                </svg>
+                <span>Memories</span>
+              </button>
+              <button id="tab-sb-teddy" class="sb-tab-btn" data-sb-tab="teddy" type="button">
+                <svg class="sb-tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="6.2" cy="7.2" r="3.4" fill="#e0b58c" stroke="#5b2c10" stroke-width="1.9" />
+                  <circle cx="17.8" cy="7.2" r="3.4" fill="#9fd3e8" stroke="#5b2c10" stroke-width="1.9" />
+                  <circle cx="12" cy="13.2" r="7.4" fill="#f4dfc8" stroke="#5b2c10" stroke-width="2" />
+                  <ellipse cx="12" cy="15.4" rx="3.2" ry="2.3" fill="#fffaf2" />
+                  <circle cx="9.3" cy="11.8" r="1.15" fill="#4b2810" />
+                  <circle cx="14.7" cy="11.8" r="1.15" fill="#4b2810" />
+                  <ellipse cx="12" cy="14.4" rx="1.4" ry="1" fill="#7c4a2c" />
+                </svg>
+                <span>Teddy</span>
+              </button>
+              <button id="tab-sb-pairs" class="sb-tab-btn" data-sb-tab="pairs" type="button">
+                <svg class="sb-tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20.2 C7 16.2 3.5 13 3.5 8.8 C3.5 6.1 5.6 4.2 8.1 4.2 C9.8 4.2 11.2 5.1 12 6.5 C12.8 5.1 14.2 4.2 15.9 4.2 C18.4 4.2 20.5 6.1 20.5 8.8 C20.5 13 17 16.2 12 20.2 Z" fill="#f497a9" stroke="#5b2c10" stroke-width="2" stroke-linejoin="round" />
+                  <path d="M7.8 8.4 C7.8 7.4 8.6 6.8 9.4 6.8" stroke="#fff7f9" stroke-width="1.7" stroke-linecap="round" fill="none" />
+                </svg>
+                <span>Pairs</span>
+              </button>
+            </div>
+            <div class="scrapbook-page-frame">
+              <div id="scrapbook-body" class="scrapbook-body"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Victory Modal (Original Bubbly ALL DONE! Wordmark + Coin Reward + Home/Replay!) -->
+        <div
+          id="modal-win"
+          class="modal-backdrop hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="All Done!"
+        >
+          <div class="cartoon-modal modal-win-theme">
+            <div class="modal-wordmark-header">
+              <img loading="lazy"
+                id="win-heading"
+                class="modal-wordmark-img modal-wordmark-win"
+                src="./assets/ui/wordmark-all-done.webp"
+                alt="All Done!"
+                draggable="false"
+              />
+            </div>
+            <div class="modal-body">
+              <img loading="lazy"
+                class="win-stars-img"
+                src="./assets/ui/win-stars.webp"
+                alt="Three Golden Stars"
+                draggable="false"
+              />
+              <div class="win-reward-chip">
+                <img loading="lazy" src="./assets/ui/icon-star-burst.webp" alt="" draggable="false" />
+                <span id="win-coin-reward">+50 Coins Earned!</span>
+              </div>
+              <p id="win-lead" class="modal-lead">Cozy Den is sparkling clean!</p>
+              <p id="win-stats" class="modal-hint">25 / 25 items sorted across 5 boxes.</p>
+            </div>
+            <div class="modal-toy-actions">
+              <button id="btn-win-next" class="toy-btn toy-btn-teal-hero hidden" type="button">
+                <span class="toy-btn-label">Next Level</span>
+                <img loading="lazy" class="toy-btn-icon toy-btn-icon-play" src="./assets/ui/icon-btn-play.webp" alt="" draggable="false" />
+              </button>
+              <div class="settings-secondary-row">
+                <button
+                  id="btn-win-home"
+                  class="toy-btn toy-btn-amber-sq"
+                  type="button"
+                  aria-label="Return to home screen"
+                  title="Home"
+                >
+                  <img loading="lazy" class="toy-btn-icon-only" src="./assets/ui/icon-btn-home.webp" alt="" draggable="false" />
+                </button>
+                <button id="btn-win-replay" class="toy-btn toy-btn-amber-wide" type="button">
+                  <span class="toy-btn-label">Play Again</span>
+                  <img loading="lazy" class="toy-btn-icon" src="./assets/ui/icon-btn-replay.webp" alt="" draggable="false" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Wide-Screen Left-Margin Quick Level Switcher (Hidden on Mobile/Portrait Viewports!) -->
+      <aside id="desktop-level-rail" class="desktop-level-rail" aria-label="Quick level switcher">
+        <div class="dlr-header">
+          <span class="dlr-title">快捷选关</span>
+          <button id="dlr-screen-toggle" class="dlr-mode-btn" type="button" title="Toggle Home / Gameplay">
+            主页
+          </button>
+        </div>
+        <div id="dlr-list" class="dlr-list" role="list"></div>
+        <div class="dlr-zoom-section" role="group" aria-label="Debug camera zoom presets">
+          <div class="dlr-zoom-head">
+            <span class="dlr-zoom-label">镜头缩放</span>
+            <span id="dlr-zoom-cur" class="dlr-zoom-cur">1.0×</span>
+          </div>
+          <div class="dlr-zoom-row">
+            <button id="dlr-zoom-10" class="dlr-zoom-btn is-active" data-zoom="1" type="button">1.0×</button>
+            <button id="dlr-zoom-13" class="dlr-zoom-btn" data-zoom="1.3" type="button">1.3×</button>
+            <button id="dlr-zoom-15" class="dlr-zoom-btn" data-zoom="1.5" type="button">1.5×</button>
+          </div>
+        </div>
+        <div class="dlr-safe-section" role="group" aria-label="Mobile safe-zone preview presets">
+          <div class="dlr-zoom-head">
+            <span class="dlr-zoom-label">手机适配</span>
+            <button id="dlr-guide-toggle" class="dlr-guide-chip is-on" type="button" title="Toggle Dynamic Island & TikTok Capsule Preview">
+              安全区: 开
+            </button>
+          </div>
+          <div class="dlr-zoom-row">
+            <button id="dlr-safe-iphone15" class="dlr-safe-btn is-active" data-safe-preset="iphone15" type="button">灵动岛</button>
+            <button id="dlr-safe-android" class="dlr-safe-btn" data-safe-preset="android" type="button">安卓窄</button>
+            <button id="dlr-safe-se" class="dlr-safe-btn" data-safe-preset="se" type="button">小屏SE</button>
+          </div>
+        </div>
+        <div class="dlr-daynight-section" role="group" aria-label="Day and night cycle controls">
+          <div class="dlr-zoom-head">
+            <span class="dlr-zoom-label">昼夜切换</span>
+            <span id="dlr-dn-clock" class="dlr-dn-clock">白天 00:00</span>
+          </div>
+          <input
+            id="dlr-in-daytime"
+            class="drr-range drr-dn-range"
+            type="range"
+            min="0"
+            max="779"
+            step="1"
+            value="0"
+            title="拖动预览 00:00~10:00 白天日落 与 10:00~13:00 夜晚黎明"
+          />
+          <div class="dlr-dn-presets">
+            <button id="dlr-dn-day" class="dlr-dn-btn is-active" data-dn-phase="白天" data-dn-sec="90" type="button">白天</button>
+            <button id="dlr-dn-sunset" class="dlr-dn-btn" data-dn-phase="黄昏" data-dn-sec="525" type="button">黄昏</button>
+            <button id="dlr-dn-night" class="dlr-dn-btn" data-dn-phase="夜晚" data-dn-sec="620" type="button">夜晚</button>
+            <button id="dlr-dn-dawn" class="dlr-dn-btn" data-dn-phase="黎明" data-dn-sec="745" type="button">黎明</button>
+          </div>
+          <div class="dlr-dn-tools">
+            <button id="dlr-dn-speed" class="dlr-dn-btn" type="button" title="切换昼夜流速 (1×真实 / 30×快速预览)">1×</button>
+            <button id="dlr-dn-flicker" class="dlr-dn-btn" type="button" title="立即预览夜晚台灯 4 下闪烁效果">⚡ 预览灯闪</button>
+          </div>
+        </div>
+        <div class="dlr-daynight-section" role="group" aria-label="Weather atmosphere controls">
+          <div class="dlr-zoom-head">
+            <span class="dlr-zoom-label">天气氛围</span>
+            <span id="dlr-wx-label" class="dlr-dn-clock">晴天 · 自动</span>
+          </div>
+          <div class="dlr-wx-presets">
+            <button id="dlr-wx-auto" class="dlr-dn-btn is-active" data-wx-mode="auto" type="button">自动</button>
+            <button id="dlr-wx-clear" class="dlr-dn-btn" data-wx-mode="clear" type="button">晴天</button>
+            <button id="dlr-wx-breeze" class="dlr-dn-btn" data-wx-mode="breeze" type="button">微风</button>
+            <button id="dlr-wx-rain" class="dlr-dn-btn" data-wx-mode="rain" type="button">雨天</button>
+            <button id="dlr-wx-snow" class="dlr-dn-btn" data-wx-mode="snow" type="button">下雪</button>
+          </div>
+          <button id="dlr-wx-lightning" class="dlr-dn-btn dlr-wx-flash-btn" type="button" title="切至雨天并触发窗外闪电效果">⛈ 预览雨夜闪电</button>
+        </div>
+        <div class="dlr-footer">
+          <button id="dlr-prev" class="dlr-step-btn" type="button">◀ 上一关</button>
+          <button id="dlr-next" class="dlr-step-btn" type="button">下一关 ▶</button>
+        </div>
+      </aside>
+
+      <!-- Desktop Wide-Screen Right-Margin 3D Rendering & Material Debug Console (Hidden on Mobile/Portrait!) -->
+      <aside id="desktop-render-rail" class="desktop-render-rail" aria-label="3D rendering debug console">
+        <div class="drr-header">
+          <span class="dlr-title">渲染调试台</span>
+          <span id="drr-status-badge" class="drr-status-badge">默认</span>
+        </div>
+        <div id="drr-body" class="drr-body"></div>
+        <div class="drr-footer">
+          <div id="drr-locked-summary" class="drr-locked-summary hidden"></div>
+          <div class="drr-btn-row">
+            <button id="drr-reset" class="drr-action-btn drr-reset-btn" type="button" disabled>↺ 重置默认</button>
+            <button id="drr-lock" class="drr-action-btn drr-lock-btn" type="button">🔓 锁定参数</button>
+          </div>
+          <button id="drr-copy" class="drr-copy-btn hidden" type="button">📋 复制参数发我实装</button>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>
